@@ -1,0 +1,15 @@
+# Local uploads and private working files
+brief-uploads/
+.env
+.env.*
+
+# Generated verification artifacts
+EFRAM/efram-map-google-scale-check.png
+
+# Large raw scratch download not required by the app shell
+EFRAM/recent-hotspots.json
+
+# OS/editor noise
+Thumbs.db
+.DS_Store
+*.log

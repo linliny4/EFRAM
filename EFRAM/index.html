@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>EFRAM Command Dashboard</title>
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <div class="brand-mark" aria-hidden="true">EF</div>
+          <div>
+            <h1>EFRAM</h1>
+            <p>Emergency Fire Response and Action Management</p>
+          </div>
+        </div>
+
+        <div class="incident-summary" aria-label="Incident summary">
+          <div>
+            <span class="summary-label">Incident</span>
+            <strong>Perth Hills sector 4</strong>
+          </div>
+          <div>
+            <span class="summary-label">Wind</span>
+            <strong id="windReadout">NE 34 km/h</strong>
+          </div>
+          <div>
+            <span class="summary-label">Data</span>
+            <strong id="dataFreshness">Live sync</strong>
+          </div>
+        </div>
+      </header>
+
+      <main class="dashboard-grid">
+        <aside class="control-panel" aria-label="Operational controls">
+          <section class="panel-section">
+            <h2>Response Mode</h2>
+            <div class="segmented" role="group" aria-label="Response mode">
+              <button class="mode-btn active" type="button" data-mode="truck" title="Rank for tanker and appliance refill">Truck</button>
+              <button class="mode-btn" type="button" data-mode="helicopter" title="Rank for helicopter pickup">Aircraft</button>
+              <button class="mode-btn" type="button" data-mode="pump" title="Rank for portable pump setup">Pump</button>
+              <button class="mode-btn" type="button" data-mode="staging" title="Rank for staging and portable tank operations">Staging</button>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h2>Incident Controls</h2>
+            <div class="action-grid">
+              <button type="button" id="windShiftBtn" title="Simulate a wind shift">Wind Shift</button>
+              <button type="button" id="roadClosureBtn" title="Simulate a new access issue">Road Closure</button>
+              <button type="button" id="setFireBtn" title="Click the map to move the active fire point">Set Fire</button>
+              <button type="button" id="syncWeatherBtn" title="Sync live model weather for the active fire point">Sync Weather</button>
+              <button type="button" id="toggleOnlineBtn" title="Toggle online/offline mode">Go Offline</button>
+              <button type="button" id="syncBtn" title="Sync queued field reports">Sync Queue</button>
+            </div>
+            <div class="range-controls">
+              <label>
+                <span>Fire size <strong id="fireSizeReadout">2.0 km</strong></span>
+                <input id="fireSizeRange" type="range" min="0.5" max="8" step="0.5" value="2">
+              </label>
+              <label>
+                <span>Source radius <strong id="sourceRadiusReadout">30 km</strong></span>
+                <input id="sourceRadiusRange" type="range" min="5" max="50" step="5" value="30">
+              </label>
+            </div>
+          </section>
+
+          <section class="panel-section compact-status">
+            <h2>System Status</h2>
+            <div class="status-row">
+              <span>Network</span>
+              <strong id="networkStatus">Online</strong>
+            </div>
+            <div class="status-row">
+              <span>Queued reports</span>
+              <strong id="queueStatus">0</strong>
+            </div>
+            <div class="status-row">
+              <span>Incident package</span>
+              <strong>Cached</strong>
+            </div>
+            <div class="status-row">
+              <span>Fire model</span>
+              <strong id="fireModelStatus">Manual</strong>
+            </div>
+            <div class="status-row">
+              <span>Visible sources</span>
+              <strong id="visibleSourceStatus">0</strong>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h2>Live Data Layers</h2>
+            <div class="layer-toggles" aria-label="Live map layer controls">
+              <label><input type="checkbox" data-layer-toggle="satellite"> Satellite imagery</label>
+              <label><input type="checkbox" data-layer-toggle="deaWater" checked> DEA water observations</label>
+              <label><input type="checkbox" data-layer-toggle="officialHydrants" checked> Water Corp hydrants</label>
+              <label><input type="checkbox" data-layer-toggle="officialStandpipes" checked> Water Corp standpipes</label>
+              <label><input type="checkbox" data-layer-toggle="fireIntel" checked> Demo fire intelligence</label>
+              <label><input type="checkbox" data-layer-toggle="osm" checked> Roads and places</label>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h2>Map Provider</h2>
+            <div class="segmented provider-toggle" role="group" aria-label="Map provider">
+              <button class="provider-btn active" type="button" data-map-provider="leaflet" title="Use local Leaflet map with DEA WMS overlays">Leaflet</button>
+              <button class="provider-btn" type="button" data-map-provider="google" title="Use Google Maps when a Maps JavaScript API key is configured">Google Maps</button>
+            </div>
+            <div class="google-key-panel">
+              <label for="googleApiKeyInput">Google Maps API key</label>
+              <div class="key-row">
+                <input id="googleApiKeyInput" type="password" autocomplete="off" placeholder="Paste restricted browser key">
+                <button type="button" id="saveGoogleKeyBtn">Save</button>
+                <button type="button" id="clearGoogleKeyBtn" title="Remove saved Google Maps key">Clear</button>
+              </div>
+              <p id="googleKeyStatus">Embedded Google provider needs a Maps JavaScript API key. Use Open Google Maps for a no-key Google view.</p>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h2>Field View</h2>
+            <div id="fieldInstruction" class="field-card"></div>
+          </section>
+        </aside>
+
+        <section class="map-panel" aria-label="Operational map">
+          <div class="map-toolbar">
+            <div>
+              <span class="eyebrow">Operational map</span>
+              <h2>Fire front, access routes, and ranked water points</h2>
+            </div>
+            <div class="map-toolbar-right">
+              <div class="map-quick-actions">
+                <strong id="mapScaleReadout">Scale 1 km</strong>
+                <button type="button" id="openGoogleViewBtn" title="Open the selected source or current fire point in Google Maps">Open Google Maps</button>
+              </div>
+              <div class="legend" aria-label="Map legend">
+                <span><i class="legend-dot use"></i>Use first</span>
+                <span><i class="legend-dot backup"></i>Backup</span>
+                <span><i class="legend-dot verify"></i>Verify</span>
+                <span><i class="legend-dot avoid"></i>Avoid</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-data-strip">
+            <span><strong>Sources:</strong> Water Corporation hydrants and standpipes via WA SLIP, OpenStreetMap, Esri World Imagery, DEA Water Observations WMS.</span>
+            <span>Fire perimeter, access routes, surface-water records, and Google Maps directions are decision-support aids and must be field verified.</span>
+          </div>
+
+          <div class="map-canvas" id="mapCanvas">
+            <div id="liveMap" aria-label="Interactive operational map"></div>
+            <div id="googleMap" aria-label="Google Maps operational preview" hidden></div>
+            <div id="mapFallback" class="map-fallback" hidden>
+              Map library unavailable. Check internet connection or open this app with a local server.
+            </div>
+          </div>
+        </section>
+
+        <aside class="rank-panel" aria-label="Ranked water sources">
+          <section class="panel-section rank-section">
+            <div class="section-title-row">
+              <div>
+                <span class="eyebrow">Ranked options</span>
+                <h2 id="rankTitle">Truck refill</h2>
+              </div>
+              <button type="button" id="exportBtn" class="icon-button" title="Export incident package">Export</button>
+            </div>
+            <div id="rankedList" class="ranked-list"></div>
+          </section>
+
+          <section class="panel-section detail-section">
+            <div id="sourceDetail"></div>
+          </section>
+
+          <section class="panel-section">
+            <h2>Change Feed</h2>
+            <div id="changeFeed" class="change-feed"></div>
+          </section>
+
+          <section class="panel-section data-note">
+            <h2>Operational Caveat</h2>
+            <p>Water Corporation hydrant/standpipe locations, DEA Water Observations, satellite imagery, Google Maps, and demo fire-intelligence layers support situational awareness only. They can be delayed, incomplete, inaccurate, unavailable, or unsuitable as the sole source for life-critical decisions.</p>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="vendor/leaflet/leaflet.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

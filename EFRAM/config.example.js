@@ -1,0 +1,4 @@
+window.EFRAM_CONFIG = {
+  googleMapsApiKey: "YOUR_RESTRICTED_GOOGLE_MAPS_JAVASCRIPT_API_KEY",
+  googleMapId: "DEMO_MAP_ID",
+};

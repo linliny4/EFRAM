@@ -32,6 +32,8 @@
             <strong id="dataFreshness">Live sync</strong>
           </div>
         </div>
+
+        <button id="darkModeBtn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
       </header>
 
       <main class="dashboard-grid">
@@ -193,5 +195,29 @@
     <script src="config.js"></script>
     <script src="vendor/leaflet/leaflet.js"></script>
     <script src="app.js"></script>
+    <script>
+      (function () {
+        var btn = document.getElementById('darkModeBtn');
+        var html = document.documentElement;
+
+        function applyTheme(dark) {
+          html.setAttribute('data-theme', dark ? 'dark' : 'light');
+          btn.textContent = dark ? '☀️' : '🌙';
+          btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        }
+
+        // Restore saved preference
+        var saved = localStorage.getItem('efram-theme');
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var dark = saved ? saved === 'dark' : prefersDark;
+        applyTheme(dark);
+
+        btn.addEventListener('click', function () {
+          dark = !dark;
+          localStorage.setItem('efram-theme', dark ? 'dark' : 'light');
+          applyTheme(dark);
+        });
+      })();
+    </script>
   </body>
 </html>
